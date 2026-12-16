@@ -1,6 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["github>canoypa/renovate-config"],
+  "extends": ["github>canoypa/renovate-config", "customManagers:githubActionsVersions"],
   "packageRules": [
     {
       "description": "patch・digest 更新の自動マージ",
