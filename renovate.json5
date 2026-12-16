@@ -31,7 +31,8 @@
       "description": "cargo-dist の更新を自動マージしない",
       // 上げたら dist generate で release.yml を作り直す
       "matchDepNames": ["cargo-dist"],
-      "automerge": false
+      "automerge": false,
+      "prBodyNotes": ["マージする前に、このブランチで `dist generate` を流して `release.yml` を作り直し、コミットする。"]
     }
   ]
 }
