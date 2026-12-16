@@ -11,10 +11,43 @@ jobs:
         os: [ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: jdx/mise-action@2d8d4cafcbd33be2ea37d2b6f5ad595363d1f1ca # v5.1.1
+      - uses: actions/checkout@v7.0.1
+      - uses: jdx/mise-action@v5.1.1
         with:
           install_args: rust
       - run: cargo fmt --check
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test
+
+  actions-lock:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      # renovate: datasource=github-releases depName=github/gh-actions-lock
+      GH_ACTIONS_LOCK_VERSION: v0.5.1
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install gh-actions-lock
+        run: gh extension install github/gh-actions-lock --pin "$GH_ACTIONS_LOCK_VERSION"
+      # release.yml は cargo-dist が作り直すので lockfile に載せず、ci.yml だけを確かめる
+      - name: Verify lockfile
+        run: gh actions-lock --verify .github/workflows/ci.yml
+
+  # 個々のジョブを ruleset の必須チェックに並べない。ジョブを足すたびに ruleset の
+  # 更新が要り、忘れると Renovate の自動マージが新しいジョブを待たずに通る。
+  ci-ok:
+    if: ${{ always() }}
+    needs: [test, actions-lock]
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Check results
+        env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+        run: |
+          echo "$RESULTS"
+          jq -e 'all(. == "success")' <<<"$RESULTS" > /dev/null
